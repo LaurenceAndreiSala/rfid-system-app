@@ -27,16 +27,8 @@ export const supabaseAdmin = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { storageKey: "supabase-admin-session" },
 });
 
-export const supabaseGuard = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: { storageKey: "supabase-guard-session" },
-});
-
-export const supabaseParent = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: { storageKey: "supabase-parent-session" },
-});
-
-export const supabaseAssistant = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: { storageKey: "supabase-assistant-session" },
+export const supabaseInstructor = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storageKey: "supabase-instructor-session" },
 });
 
 // ⚠️ Temporary client used only during initial credential check to avoid
@@ -51,18 +43,12 @@ export const supabaseTemp = createClient(supabaseUrl, supabaseAnonKey, {
  * Example:
  * const supabase = createScopedClient("guard");
  */
-export function createScopedClient(
-  role: "admin" | "guard" | "parent" | "assistant_principal"
-) {
+export function createScopedClient(role: "admin" | "instructor") {
   switch (role) {
     case "admin":
       return supabaseAdmin;
-    case "guard":
-      return supabaseGuard;
-    case "parent":
-      return supabaseParent;
-    case "assistant_principal":
-      return supabaseAssistant;
+    case "instructor":
+      return supabaseInstructor;
     default:
       return supabase;
   }

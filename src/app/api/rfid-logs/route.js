@@ -9,42 +9,42 @@ export async function GET() {
   try {
     const { data: logs, error } = await supabase
       .from("log")
-      .select(`
+      .select(
+        `
         id,
         time_stamp,
         issue_at,
-        consent,
         action,
         rfid_card_id,
-        student_id,
-        student (
-          id,
-          first_name,
-          last_name,
-          grade_level,
-          section,
-          student_pic,
-          users_id
-        ),
+        user_id,
+        metadata,
         rfid_card (
           id,
           card_number
+        ),
+        users (
+          id,
+          first_name,
+          last_name,
+          email,
+          role,
+          contact_number
         )
-      `)
+      `
+      )
       .order("time_stamp", { ascending: false });
 
     if (error) throw error;
 
     const safeLogs = (logs || []).map((log) => ({
       ...log,
-      student: log.student || null,
+      users: log.users || null,
       rfid_card: log.rfid_card || null,
     }));
 
-    return new Response(
-      JSON.stringify({ success: true, logs: safeLogs }),
-      { status: 200 }
-    );
+    return new Response(JSON.stringify({ success: true, logs: safeLogs }), {
+      status: 200,
+    });
   } catch (err) {
     console.error("❌ Error fetching RFID logs:", err);
     return new Response(

@@ -1,5 +1,4 @@
 "use client";
-
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaUsers, FaFileAlt } from "react-icons/fa";
@@ -9,40 +8,36 @@ import { User, Settings, LogOut, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../supabaseClient";
-import AdminSettingsModal from "../components-admin/AdminSettingsModal"; // ✅ added import
+import AdminSettingsModal from "../components-admin/AdminSettingsModal";
 
-// ✅ Navigation items
 const navItems = [
   { icon: <MdDashboard />, label: "Dashboard", href: "/admin" },
   {
-    icon: <MdManageAccounts />,
-    label: "Student Management",
-    href: "/admin/student-management",
-  },
-  {
     icon: <FaUsers />,
-    label: "User Management",
-    href: "/admin/parent-management",
+    label: "Users Management",
+    href: "/admin/instructor-management",
   },
   {
-    icon: <FaFileAlt />,
-    label: "View Student Logs",
-    href: "/admin/student-logs",
+    icon: <MdManageAccounts />,
+    label: "Attendance Records",
+    href: "/admin/instructor",
   },
+  { icon: <FaFileAlt />, label: "View Logs", href: "/admin/logs" },
 ];
 
 export default function AdminLayout({ children }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [openMobileMenu, setOpenMobileMenu] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false); // ✅ new modal state
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [adminName, setAdminName] = useState(""); // ✅ admin full name
+  const [adminName, setAdminName] = useState("");
   const dropdownRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
 
-  // ✅ Fetch admin full name from Supabase
+  const violet = "#6b21a8"; // main violet color
+
   useEffect(() => {
     const fetchAdminName = async () => {
       try {
@@ -51,22 +46,16 @@ export default function AdminLayout({ children }) {
           .select("full_name")
           .eq("role", "admin")
           .single();
-
-        if (error) {
-          console.error("❌ Error fetching admin name:", error.message);
-        } else if (data) {
-          setAdminName(data.full_name);
-        }
+        if (error) console.error(error);
+        else setAdminName(data.full_name);
       } catch (err) {
-        console.error("Unexpected error:", err);
+        console.error(err);
       }
     };
-
     fetchAdminName();
   }, []);
 
-  // ✅ Logout functions
-  const handleLogout = async () => setShowLogoutModal(true);
+  const handleLogout = () => setShowLogoutModal(true);
 
   const confirmLogout = async () => {
     try {
@@ -80,16 +69,14 @@ export default function AdminLayout({ children }) {
         router.push("/");
       }, 1500);
     } catch (err) {
-      console.error("Logout failed:", err.message);
+      console.error(err);
       alert("Error logging out. Please try again.");
       setIsLoggingOut(false);
     }
   };
 
-  // ✅ Dropdown toggle
   const toggleDropdown = () => setDropdownOpen(!dropdownOpen);
 
-  // ✅ Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -102,31 +89,32 @@ export default function AdminLayout({ children }) {
 
   return (
     <div className="flex flex-col h-screen bg-gray-100 relative">
-      {/* ✅ Navbar */}
+      {/* Navbar */}
       <nav
-        className="w-full text-white flex items-center justify-between px-6 py-4 shadow relative"
-        style={{ backgroundColor: "#800000" }}
+        className="w-full flex items-center justify-between px-6 py-4 shadow relative"
+        style={{ backgroundColor: violet }}
       >
-        {/* Left: Hamburger + Title */}
         <div className="flex items-center gap-6">
           <button
             className="md:hidden p-2 rounded-lg hover:bg-white/20 transition"
             onClick={() => setOpenMobileMenu(!openMobileMenu)}
           >
-            {openMobileMenu ? <HiX className="w-6 h-6" /> : <HiMenu className="w-6 h-6" />}
+            {openMobileMenu ? (
+              <HiX className="w-6 h-6" />
+            ) : (
+              <HiMenu className="w-6 h-6" />
+            )}
           </button>
-
           <motion.span
             className="text-lg font-bold"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            School Admin
+            Facaulty Admin
           </motion.span>
         </div>
 
-        {/* ✅ Right: User Dropdown */}
         <div className="flex items-center gap-4" ref={dropdownRef}>
           <div className="relative">
             <button
@@ -145,27 +133,25 @@ export default function AdminLayout({ children }) {
                   transition={{ duration: 0.2 }}
                   className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50"
                 >
-                  {/* ✅ User Info */}
                   <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200">
                     <span className="font-semibold text-gray-800">
                       {adminName || "Loading..."}
                     </span>
                   </div>
 
-                  {/* ✅ Settings Modal Trigger */}
                   <button
                     onClick={() => {
                       setShowSettingsModal(true);
                       setDropdownOpen(false);
                     }}
-                    className="w-full text-left px-4 py-2 hover:bg-gray-100 text-gray-700 font-medium transition flex items-center gap-2"
+                    className="w-full text-left px-4 py-2 hover:bg-gray-100 text-gray-700 font-medium flex items-center gap-2 transition"
                   >
                     <Settings size={16} /> Settings & privacy
                   </button>
 
                   <button
                     onClick={handleLogout}
-                    className="w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600 font-medium transition flex items-center gap-2"
+                    className="w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600 font-medium flex items-center gap-2 transition"
                   >
                     <LogOut size={16} /> Log Out
                   </button>
@@ -176,9 +162,8 @@ export default function AdminLayout({ children }) {
         </div>
       </nav>
 
-      {/* ✅ Sidebar + Content */}
+      {/* Sidebar + Content */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar */}
         <aside
           className={`${
             openMobileMenu ? "flex" : "hidden"
@@ -191,7 +176,7 @@ export default function AdminLayout({ children }) {
                 href={item.href}
                 className={`flex items-center gap-3 p-3 rounded-lg transition ${
                   pathname === item.href
-                    ? "bg-[#800000] text-white"
+                    ? `bg-[${violet}] text-white`
                     : "text-gray-700 hover:bg-gray-100"
                 }`}
                 onClick={() => setOpenMobileMenu(false)}
@@ -202,17 +187,16 @@ export default function AdminLayout({ children }) {
           </div>
         </aside>
 
-        {/* Page Content */}
         <main className="flex-1 overflow-y-auto p-6">{children}</main>
       </div>
 
-      {/* ✅ Settings Modal */}
+      {/* Settings Modal */}
       <AdminSettingsModal
         isOpen={showSettingsModal}
         onClose={() => setShowSettingsModal(false)}
       />
 
-      {/* ✅ Logout Modal */}
+      {/* Logout Modal */}
       <AnimatePresence>
         {showLogoutModal && (
           <motion.div
@@ -222,24 +206,32 @@ export default function AdminLayout({ children }) {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="bg-white rounded-2xl shadow-2xl p-6 w-[90%] max-w-sm text-center border border-gray-200 animate-fadeIn"
+              className="bg-white rounded-2xl shadow-2xl p-6 w-[90%] max-w-sm text-center border border-gray-200"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
             >
               {isLoggingOut ? (
                 <>
-                  <Loader2 className="w-10 h-10 mx-auto text-[#800000] animate-spin mb-3" />
-                  <p className="text-gray-700 font-medium">Logging out, please wait...</p>
+                  <Loader2
+                    className={`w-10 h-10 mx-auto text-[${violet}] animate-spin mb-3`}
+                  />
+                  <p className="text-gray-700 font-medium">
+                    Logging out, please wait...
+                  </p>
                 </>
               ) : (
                 <>
-                  <h2 className="text-lg font-semibold text-gray-800 mb-2">Confirm Logout</h2>
-                  <p className="text-gray-600 mb-4">Are you sure you want to log out?</p>
+                  <h2 className="text-lg font-semibold text-gray-800 mb-2">
+                    Confirm Logout
+                  </h2>
+                  <p className="text-gray-600 mb-4">
+                    Are you sure you want to log out?
+                  </p>
                   <div className="flex justify-center gap-4">
                     <button
                       onClick={confirmLogout}
-                      className="px-4 py-2 bg-[#800000] text-white rounded-lg hover:bg-[#a00000] transition"
+                      className={`px-4 py-2 bg-[${violet}] text-white rounded-lg hover:bg-[#581ca0] transition`}
                     >
                       Yes
                     </button>

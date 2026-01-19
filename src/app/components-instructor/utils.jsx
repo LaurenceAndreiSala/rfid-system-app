@@ -14,7 +14,11 @@ const supabase = createClient(
  * ✅ Dynamic School Events Fetcher for Guards
  * Fetch notifications for users with "guard" role
  */
-export async function fetchSchoolEvents(userRole = "guard", page = 1, limit = 5) {
+export async function fetchSchoolEvents(
+  userRole = "instructor",
+  page = 1,
+  limit = 5
+) {
   try {
     const offset = (page - 1) * limit;
 
@@ -26,7 +30,7 @@ export async function fetchSchoolEvents(userRole = "guard", page = 1, limit = 5)
 
     if (usersError) throw usersError;
 
-    const guardUserIds = guardUsers.map(user => user.id);
+    const guardUserIds = guardUsers.map((user) => user.id);
 
     // ✅ If no guard users found, return empty
     if (guardUserIds.length === 0) {
@@ -56,9 +60,7 @@ export async function fetchSchoolEvents(userRole = "guard", page = 1, limit = 5)
       title: n.title,
       message: n.message,
       author:
-        n.type === "urgent"
-          ? "School Admin (Urgent)"
-          : "School Administration",
+        n.type === "urgent" ? "School Admin (Urgent)" : "School Administration",
     }));
 
     return {
@@ -81,14 +83,17 @@ export async function fetchLeaveNotifications(page = 1, limit = 5) {
     // ✅ Fetch only "leave" type notifications with user data
     const { data, error, count } = await supabase
       .from("notifications")
-      .select(`
+      .select(
+        `
         *,
         user:user_id (
           first_name,
           last_name,
           email
         )
-      `, { count: "exact" })
+      `,
+        { count: "exact" }
+      )
       .eq("type", "leave")
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
@@ -102,7 +107,7 @@ export async function fetchLeaveNotifications(page = 1, limit = 5) {
       reason: notification.metadata?.reason || "Not specified",
       signature: notification.metadata?.signature || null,
       attachment: notification.leave_files || null,
-      parentName: notification.user 
+      parentName: notification.user
         ? `${notification.user.first_name} ${notification.user.last_name}`
         : "Unknown Parent",
       parentEmail: notification.user?.email || "No email",

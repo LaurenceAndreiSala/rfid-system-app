@@ -6,14 +6,15 @@ import { supabaseAdmin as supabase } from "../supabaseClient";
 
 import AdminDashboard from "../components-admin/admin";
 
-
 export default function AdminPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
       // Redirect if no session
       if (!session) {

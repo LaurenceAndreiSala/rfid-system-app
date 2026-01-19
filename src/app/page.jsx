@@ -4,9 +4,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   supabaseAdmin,
-  supabaseAssistant,
-  supabaseGuard,
-  supabaseParent,
+  supabaseInstructor,
   supabaseTemp,
 } from "./supabaseClient";
 import { useRouter } from "next/navigation";
@@ -22,10 +20,10 @@ export default function LandingPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
-  const [redirectLoading, setRedirectLoading] = useState(false); // ✅ for modal loading
+  const [redirectLoading, setRedirectLoading] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
 
-  // 🖼️ Background carousel
+  // Background carousel
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentImage((prev) => (prev + 1) % images.length);
@@ -33,7 +31,19 @@ export default function LandingPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // 🔑 Handle login
+  // Role-to-client mapping
+  const roleClientMap = {
+    admin: supabaseAdmin,
+    instructor: supabaseInstructor,
+  };
+
+  // Role-to-dashboard mapping
+  const roleDashboardMap = {
+    admin: "/admin",
+    instructor: "/instructor",
+  };
+
+  // Handle login
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -47,6 +57,7 @@ export default function LandingPage() {
     setSuccess("");
 
     try {
+      // Step 1: Temporary login to fetch role
       const { data: tempLogin, error: signInError } =
         await supabaseTemp.auth.signInWithPassword({
           email: email.trim(),
@@ -59,6 +70,7 @@ export default function LandingPage() {
         return;
       }
 
+      // Step 2: Fetch user info
       const { data: userRow, error: fetchError } = await supabaseTemp
         .from("users")
         .select("id, role, first_name, email")
@@ -73,38 +85,43 @@ export default function LandingPage() {
 
       const role = userRow.role?.toLowerCase();
 
-      let supabaseClient;
-      if (role === "admin") supabaseClient = supabaseAdmin;
-      else if (role === "assistant_principal") supabaseClient = supabaseAssistant;
-      else if (role === "guard") supabaseClient = supabaseGuard;
-      else if (role === "parent") supabaseClient = supabaseParent;
-      else {
+      // Step 3: Get the correct Supabase client
+      const supabaseClient = roleClientMap[role];
+      if (!supabaseClient) {
         setError("⚠️ Invalid role detected.");
         setLoading(false);
         return;
       }
 
+      // Step 4: Sign out temporary session
       await supabaseTemp.auth.signOut();
+
+      // Step 5: Store role and user info
       sessionStorage.setItem("role", role);
-
-      await supabaseClient.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
       localStorage.setItem(`${role}-user`, JSON.stringify(userRow));
+
+      // Step 6: Sign in with the role-based client
+      const { error: finalSignInError } =
+        await supabaseClient.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+      if (finalSignInError) {
+        setError("❌ Login failed with role-specific client.");
+        setLoading(false);
+        return;
+      }
+
       setSuccess(`✅ Welcome back, ${userRow?.first_name || "User"}!`);
 
-      // 🕐 Show transparent modal loading
+      // Step 7: Show loading modal then redirect
       setRedirectLoading(true);
       setShowLogin(false);
 
       setTimeout(() => {
-        if (role === "admin") router.push("/admin");
-        else if (role === "assistant_principal") router.push("/assistant");
-        else if (role === "parent") router.push("/parents");
-        else if (role === "guard") router.push("/guards");
-        else router.push("/");
+        const dashboard = roleDashboardMap[role] || "/";
+        router.push(dashboard);
       }, 2000);
     } catch (err) {
       console.error(err);
@@ -121,26 +138,26 @@ export default function LandingPage() {
         className="absolute inset-0 bg-cover bg-center transition-all duration-1000"
         style={{ backgroundImage: `url(${images[currentImage]})` }}
       ></div>
-      <div className="absolute inset-0 bg-[#800000] opacity-60"></div>
+      <div className="absolute inset-0 bg-[#8A2BE2] opacity-60"></div>
 
       {/* Welcome screen */}
       {!showLogin && !redirectLoading && (
         <div className="relative z-10 flex flex-col items-center justify-center h-screen text-center px-6">
           <h1 className="text-4xl font-bold text-white mb-4">
-            Welcome to School System
+            Welcome to the Attendance Monitoring System
           </h1>
           <p className="text-white max-w-xl mb-8">
-            Manage students, staff, and notifications seamlessly. 
-            Our platform is designed to simplify the administrative
-             workload, allowing you to focus more on fostering an engaging learning environment.
+            Track the instructor attendance in real-time, generate reports, and
+            ensure accurate monitoring across all classes and activities.
           </p>
+
           <motion.button
             onClick={() => setShowLogin(true)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="bg-[#800000] text-white font-semibold px-6 py-3 rounded-lg shadow-lg"
+            className="bg-[#8A2BE2] text-white font-semibold px-6 py-3 rounded-lg shadow-lg"
           >
-            Log In
+            Get Started
           </motion.button>
         </div>
       )}
@@ -149,7 +166,6 @@ export default function LandingPage() {
       {showLogin && !redirectLoading && (
         <div className="fixed inset-0 flex items-center justify-center z-20 px-4">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
-
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -166,17 +182,23 @@ export default function LandingPage() {
             )}
 
             <div className="flex flex-col items-center mb-6">
-              <img src="/spc-logo.png" alt="SPC Logo" className="w-24 h-24 mb-3" />
-              <h2 className="text-2xl font-bold text-gray-800">Login</h2>
+              <img
+                src="/spc-logo.png"
+                alt="SPC Logo"
+                className="w-24 h-24 mb-3"
+              />
+              <h2 className="text-2xl font-bold text-gray-800"></h2>
             </div>
 
-            {error && <div className="text-red-500 text-center mb-3">{error}</div>}
-            {success && <div className="text-green-600 text-center mb-3">{success}</div>}
+            {error && (
+              <div className="text-red-500 text-center mb-3">{error}</div>
+            )}
+            {success && (
+              <div className="text-green-600 text-center mb-3">{success}</div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4 text-black">
-              {/* Email */}
               <div>
-                <label className="block text-gray-600 text-sm mb-1">Email</label>
                 <input
                   type="email"
                   value={email}
@@ -184,14 +206,12 @@ export default function LandingPage() {
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2"
                   placeholder="Enter your email"
                   required
-                  style={{ borderColor: "#800000" }}
+                  style={{ borderColor: "#8A2BE2" }}
                   disabled={loading}
                 />
               </div>
 
-              {/* Password */}
               <div>
-                <label className="block text-gray-600 text-sm mb-1">Password</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
@@ -200,30 +220,21 @@ export default function LandingPage() {
                     className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2"
                     placeholder="Enter your password"
                     required
-                    style={{ borderColor: "#800000" }}
+                    style={{ borderColor: "#8A2BE2" }}
                     disabled={loading}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2 text-gray-500 hover:text-gray-700 text-sm"
-                    disabled={loading}
-                  >
-                    {showPassword ? "" : ""}
-                  </button>
                 </div>
               </div>
 
-              {/* Submit */}
               <motion.button
                 type="submit"
                 whileHover={!loading ? { scale: 1.05 } : {}}
                 whileTap={!loading ? { scale: 0.95 } : {}}
                 disabled={loading}
-                className={`w-full text-white py-2 rounded-lg shadow transition-colors duration-300 flex justify-center items-center ${
+                className={`w-full text-white py-2 rounded-lg shadow flex justify-center items-center ${
                   loading ? "opacity-80 cursor-not-allowed" : ""
                 }`}
-                style={{ backgroundColor: "#800000" }}
+                style={{ backgroundColor: "#8A2BE2" }}
               >
                 {loading ? (
                   <>
@@ -258,7 +269,7 @@ export default function LandingPage() {
         </div>
       )}
 
-      {/* 🔥 Transparent Modal Loading (after success) */}
+      {/* Transparent modal loading */}
       <AnimatePresence>
         {redirectLoading && (
           <motion.div
@@ -276,9 +287,9 @@ export default function LandingPage() {
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
-                className="w-10 h-10 border-4 border-[#800000] border-t-transparent rounded-full mb-4"
+                className="w-10 h-10 border-4 border-[#8A2BE2] border-t-transparent rounded-full mb-4"
               ></motion.div>
-              <p className="text-[#800000] text-lg ">
+              <p className="text-[#8A2BE2] text-lg">
                 Loading your dashboard...
               </p>
             </motion.div>

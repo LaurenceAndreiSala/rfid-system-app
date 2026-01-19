@@ -4,63 +4,18 @@ import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Settings, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { createScopedClient } from "../supabaseClient"; // ✅ role-based client
+import { supabase } from "../supabaseClient";
 
 export default function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const dropdownRef = useRef(null);
-  const [assistantName, setAssistantName] = useState("Loading...");
   const router = useRouter();
 
-  // ✅ Get role-based Supabase client
-  const role = sessionStorage.getItem("role") || "assistant_principal";
-  const supabase = createScopedClient(role);
-
-const fetchUser = async () => {
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    console.log("🟢 Current session:", session);
-
-    if (!session?.user) {
-      console.log("⚠️ No session user found");
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("users")
-      .select("") // 🔧 select all columns temporarily
-      .eq("id", session.user.id)
-      .single();
-
-    console.log("🟢 Query result:", data);
-    console.log("🟡 Query error:", error);
-
-    if (error) {
-      console.error("❌ Error fetching assistant principal name:", error);
-    } else if (data) {
-      // Try both column name versions
-      setAssistantName(data.Full_name || data.full_name || "Unknown");
-    } else {
-      console.warn("⚠️ No data found for assistant principal");
-    }
-  } catch (err) {
-    console.error("❌ Unexpected error:", err.message);
-  }
-};
-
-  useEffect(() => {
-    fetchUser(); // ✅ run once on mount
-  }, [supabase]);
-
-  // ✅ Toggle dropdown
   const toggleDropdown = () => setDropdownOpen(!dropdownOpen);
 
-  // ✅ Close dropdown when clicking outside
+  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -71,16 +26,12 @@ const fetchUser = async () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // ✅ Logout
   const handleLogout = async () => {
     setLoading(true);
     setConfirmLogout(false);
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-
-      sessionStorage.removeItem("role");
-
       setTimeout(() => {
         setLoading(false);
         router.push("/");
@@ -93,14 +44,14 @@ const fetchUser = async () => {
   };
 
   return (
-    <header className="w-full flex items-center justify-between px-6 py-4 shadow bg-[#800000] text-white">
+    <header className="w-full flex items-center justify-between px-6 py-4 shadow bg-[#8A2BE2] text-white">
       <motion.h1
         className="text-lg font-bold tracking-wide"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        Assistant Principal Dashboard
+        Instructor Dashboard
       </motion.h1>
 
       <div className="relative" ref={dropdownRef}>
@@ -122,11 +73,8 @@ const fetchUser = async () => {
               transition={{ duration: 0.2 }}
               className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50 text-gray-800"
             >
-              {/* 👤 Profile Info */}
               <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200">
-                <span className="font-semibold text-gray-800">
-                  {assistantName}
-                </span>
+                <span className="font-semibold">Instructor</span>
               </div>
 
               <button className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-200 transition">
@@ -134,7 +82,7 @@ const fetchUser = async () => {
               </button>
 
               <button
-                onClick={() => router.push("/assistant-principal/settings")}
+                onClick={() => router.push("/instructor/settings")}
                 className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center gap-2 border-b border-gray-200"
               >
                 <Settings size={16} /> Settings & privacy
@@ -142,7 +90,7 @@ const fetchUser = async () => {
 
               <button
                 onClick={() => setConfirmLogout(true)}
-                className="w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600 flex items-center gap-2"
+                className="w-full text-left px-4 py-2 hover:bg-gray-100 text-[#8A2BE2] flex items-center gap-2"
               >
                 <LogOut size={16} /> Log Out
               </button>
@@ -172,7 +120,7 @@ const fetchUser = async () => {
                 <div className="flex justify-center gap-4">
                   <button
                     onClick={handleLogout}
-                    className="bg-[#800000] text-white px-5 py-2 rounded-lg hover:bg-[#660000] font-semibold transition"
+                    className="bg-[#8A2BE2] text-white px-5 py-2 rounded-lg hover:bg-[#9b5ded] font-semibold transition"
                   >
                     Yes
                   </button>
@@ -204,7 +152,7 @@ const fetchUser = async () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white p-8 rounded-2xl shadow-2xl border border-gray-200 text-center"
               >
-                <div className="w-6 h-6 border-4 border-[#800000] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                <div className="w-6 h-6 border-4 border-[#8A2BE2] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
                 <p className="text-gray-800 font-medium">Logging out...</p>
               </motion.div>
             </motion.div>

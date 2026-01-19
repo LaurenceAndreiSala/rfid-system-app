@@ -1,13 +1,12 @@
 "use client";
-
 import React from "react";
-import StudentLogsPage from "../../components-admin/StudentLogs";
+import ParentManagement from "../../components-admin/InstructorManagement";
 import AdminLayout from "../../components-admin/AdminLayout";
 
-export default function StudentLogs() {
+export default function ParentManagementPage() {
   return (
     <AdminLayout>
-      <StudentLogsPage />
+      <ParentManagement />
     </AdminLayout>
   );
 }
